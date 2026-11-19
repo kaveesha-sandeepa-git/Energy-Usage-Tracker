@@ -1,0 +1,23 @@
+
+# Database volumes and persistent data
+volume-data/
+influxdb_data/
+
+# MySQL runtime files
+*.sock
+*.pid
+
+# Environment variables
+.env
+.env.*
+
+# Keep example environment configuration
+!.env.example
+
+# IDE files
+.idea/
+.vscode/
+
+# Build outputs
+target/
+build/
