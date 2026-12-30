@@ -20,7 +20,7 @@ public class InsightServiceRoute {
     @Bean
     public RouterFunction<ServerResponse> insightRoutes() {
         return route("insight-service")
-                .route(RequestPredicates.path("/api/v1//insight/**"),http())
+                .route(RequestPredicates.path("/api/v1/insight/**"),http())
                 .filter(CircuitBreakerFilterFunctions.circuitBreaker(
                         "insightServiceCircuitBreaker",
                         URI.create("forward:/fallbackRoute")

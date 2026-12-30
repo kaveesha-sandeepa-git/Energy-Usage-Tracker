@@ -5,22 +5,19 @@ import com.EnergyTracker.insight_service.Dto.DeviceDto;
 import com.EnergyTracker.insight_service.Dto.InsightDto;
 import com.EnergyTracker.insight_service.Dto.UsageDto;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.ollama.OllamaChatModel;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
 
 @Service
 @Slf4j
 public class InsightService {
 
     private final UsageClient usageClient;
-    private OllamaChatModel  ollamaChatModel;
+    private final ChatClient chatClient;
 
-    public InsightService(UsageClient usageClient){
+    public InsightService(UsageClient usageClient, ChatClient chatClient) {
         this.usageClient = usageClient;
+        this.chatClient = chatClient;
     }
 
     public InsightDto getOverview(Long userId) {
@@ -40,15 +37,14 @@ public class InsightService {
                 .append(usageDto.deviceDtoList())
                 .toString();
 
-        ChatResponse response = ollamaChatModel.call(
-                Prompt.builder()
-                        .content(prompt)
-                        .build()
-        );
+        String tips = chatClient.prompt()
+                .user(prompt)
+                .call()
+                .content();
 
         return InsightDto.builder()
                 .userId(userId)
-                .tips(Objects.requireNonNull(response.getResult()).getOutput().getText())
+                .tips(tips)
                 .energyUsage(totalUsage)
                 .build();
 
@@ -75,15 +71,14 @@ public class InsightService {
                 .toString();
 
 
-        ChatResponse response = ollamaChatModel.call(
-                Prompt.builder()
-                        .content(prompt)
-                        .build()
-        );
+        String tips = chatClient.prompt()
+                .user(prompt)
+                .call()
+                .content();
 
         return InsightDto.builder()
                 .userId(userId)
-                .tips(response.getResult().getOutput().getText())
+                .tips(tips)
                 .energyUsage(totalUsage)
                 .build();
 

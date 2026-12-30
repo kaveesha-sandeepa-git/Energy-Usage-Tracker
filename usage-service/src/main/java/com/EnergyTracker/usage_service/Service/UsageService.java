@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,6 +36,7 @@ public class UsageService {
     private final InfluxDBClient influxDBClient;
     private final DeviceClient deviceClient;
     private final UserClient userClient;
+    private final Set<Long> usersAboveThreshold = ConcurrentHashMap.newKeySet();
     @Value("${influx.bucket}")
     private String influxBucket;
     @Value("${influx.org}")
@@ -130,6 +132,7 @@ public class UsageService {
 
         //get user device mapping aggregate per user
         Map<Long, List<DeviceEnergy>> userDeviceEnergyMap = deviceEnergies.stream().collect(Collectors.groupingBy(DeviceEnergy::getUserId));
+        usersAboveThreshold.removeIf(userId -> !userDeviceEnergyMap.containsKey(userId));
 
         log.info("Aggregated userDeviceEnergyMap: {}", userDeviceEnergyMap);
 
@@ -141,8 +144,13 @@ public class UsageService {
         for (final Long userId : userIds) {
             try {
                 UserDto userDto = userClient.getUserById(userId);
-                if (userDto == null || userDto.id() == null || !userDto.alerting()) {
+                if (userDto == null || userDto.id() == null) {
                     log.warn("User not found or alerting disabled for Id: {}", userId);
+                    continue;
+                }
+                if (!userDto.alerting()) {
+                    usersAboveThreshold.remove(userId);
+                    log.info("Alerting is disabled for user {}", userId);
                     continue;
                 }
                 userThresholdMap.put(userId, userDto.energyAlertingThreshold());
@@ -163,7 +171,7 @@ public class UsageService {
 
             final Double totalConsumption = devices.stream().mapToDouble(DeviceEnergy::getEnergyConsumed).sum();
 
-            if (totalConsumption > threshold) {
+            if (totalConsumption > threshold && usersAboveThreshold.add(userId)) {
                 log.info("ALERT : user id {} has exceeded the energy threshold total consumption: {} threshold: {}", userId, totalConsumption, threshold);
                 //put msg in to the kafka alert topic
                 final AlertingEvent alertingEvent = AlertingEvent.builder()
@@ -174,9 +182,16 @@ public class UsageService {
                         .email(userEmailMap.get(userId))
                         .build();
 
-                kafkaTemplate.send("energy-alert", alertingEvent);
+                kafkaTemplate.send("energy-alert", alertingEvent)
+                        .whenComplete((result, failure) -> {
+                            if (failure != null) {
+                                usersAboveThreshold.remove(userId);
+                                log.error("Failed to publish energy alert for user {}", userId, failure);
+                            }
+                        });
 
-            } else {
+            } else if (totalConsumption <= threshold) {
+                usersAboveThreshold.remove(userId);
                 log.info("USer id {} is not within the energy threshold" +
                         "Total consumption :{} threshold {}", userId, totalConsumption, threshold);
             }
@@ -217,13 +232,20 @@ public class UsageService {
                 .map(String::valueOf)
                 .toList();
 
+        if (deviceIdStrings.isEmpty()) {
+            return UsageDto.builder()
+                    .userId(userId)
+                    .devices(List.of())
+                    .build();
+        }
+
         final Instant now = Instant.now();
 
         final Instant start = now.minusSeconds((long) days * 24 * 3600);
 
         //build device filter "r[\"deviceId\"] == \"1\"" or "r[\"deviceId\"] == \"2\""
         final String deviceFilter = deviceIdStrings
-                .stream().map(idStr -> String.format("r[\"deviceId\"] == \"%s\"", idStr)).collect(Collectors.joining(","));
+                .stream().map(idStr -> String.format("r[\"deviceId\"] == \"%s\"", idStr)).collect(Collectors.joining(" or "));
 
         String fluxQuery = String.format("""
                         from(bucket: "%s")

@@ -20,7 +20,7 @@ public class IngestionServiceRoute {
     @Bean
     public RouterFunction<ServerResponse> ingestionRoutes() {
         return route("ingestion-service")
-                .route(RequestPredicates.path("/api/v1//ingestion/**"),http())
+                .route(RequestPredicates.path("/api/v1/ingestion/**"),http())
                 .filter(CircuitBreakerFilterFunctions.circuitBreaker(
                         "ingestionServiceCircuitBreaker",
                         URI.create("forward:/fallbackRoute")

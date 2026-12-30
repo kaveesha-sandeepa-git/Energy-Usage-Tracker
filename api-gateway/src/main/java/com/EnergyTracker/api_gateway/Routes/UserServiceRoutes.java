@@ -22,7 +22,7 @@ public class UserServiceRoutes {
     @Bean
     public RouterFunction<ServerResponse> userRoutes() {
         return route("user-service")
-                .route(RequestPredicates.path("/api/v1//user/**"),http())
+                .route(RequestPredicates.path("/api/v1/user/**"),http())
                 .before(uri("http://localhost:8080"))
                 .filter(CircuitBreakerFilterFunctions.circuitBreaker("userServiceCircuitBreaker",
                         URI.create("forward:/fallbackRoute")))

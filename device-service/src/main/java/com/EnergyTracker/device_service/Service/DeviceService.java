@@ -5,11 +5,7 @@ import com.EnergyTracker.device_service.Entity.Device;
 import com.EnergyTracker.device_service.Exception.DeviceNotFoundException;
 import com.EnergyTracker.device_service.Repository.DeviceRepository;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.Response;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 

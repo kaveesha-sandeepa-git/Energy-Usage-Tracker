@@ -12,6 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.Random;
 /*this is a singleton simulator where only use one thread to sent requests*/
@@ -44,7 +45,7 @@ public class ContinuousDataSimulator implements CommandLineRunner {
         for(int i=0;i< requestsPerInterval;i++){
             EnergyUsageDto energyUsageDto = EnergyUsageDto.builder()
                     .deviceId(random.nextLong(1,6))
-                    .energyConsumed(Math.round(random.nextDouble(0.0,2.0)*100.0)/100.0)
+                    .energyConsumed(BigDecimal.valueOf(Math.round(random.nextDouble(0.0,2.0)*100.0)/100.0))
                     .timestamp(java.time.Instant.now()
                             .atZone(ZoneId.systemDefault()).toInstant())
                     .build();

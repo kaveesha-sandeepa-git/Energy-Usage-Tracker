@@ -4,6 +4,7 @@ import com.EnergyTracker.alert_service.Entity.Alert;
 import com.EnergyTracker.alert_service.Repository.AlertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -40,9 +41,8 @@ public class EmailService {
 
             //save it in the sql db
 
-        } catch (Exception e) {
+        } catch (MailException e) {
             log.error("Error sending email to {}", to, e);
-            //save  to sql db
 
             final Alert alertSent = Alert.builder()
                     .sent(false)
@@ -50,7 +50,7 @@ public class EmailService {
                     .userId(userId)
                     .build();
             alertRepository.save(alertSent);
-            return;
+            throw e;
         }
         log.info("Email sent to {}",to) ;
 

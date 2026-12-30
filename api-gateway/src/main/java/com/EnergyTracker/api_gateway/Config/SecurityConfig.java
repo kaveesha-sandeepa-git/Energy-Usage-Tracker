@@ -12,7 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    @Value("${keycloak.auth.jwt-set-uri}")
+    @Value("${keycloak.auth.jwk-set-uri}")
     private String jwtSetUri;
 
     @Value("${security.excluded.urls}")
